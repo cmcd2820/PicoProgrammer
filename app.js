@@ -145,6 +145,7 @@ function refreshPreview() {
 }
 
 addStarterProgram();
+workspace.getToolbox().selectItemByPosition(0);
 workspace.addChangeListener((event) => {
   if (!event.isUiEvent) refreshPreview();
 });

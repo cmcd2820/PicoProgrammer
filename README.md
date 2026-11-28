@@ -7,7 +7,7 @@ A tiny block-based web app for creating beginner-friendly MicroPython programs f
 1. Install MicroPython on your Raspberry Pi Pico.
 2. Serve this folder from `localhost` or a site with HTTPS. For example, with Python installed, run `python -m http.server 8000` from this folder and open <http://localhost:8000>.
 3. Open the app in standalone Chrome or Edge (not a VS Code preview), close Thonny or other serial monitors, click **Connect Pico**, and select the Pico's USB serial port.
-4. Arrange the blocks and click **Send to Pico**. The app writes `main.py` to the Pico and restarts it.
+4. Drag blocks from the **Pico** toolbox on the left into the workspace, then click **Send to Pico**. The app writes `main.py` to the Pico and restarts it.
 
 Web Serial requires a supported Chromium browser and a secure context (`localhost` or HTTPS). The app loads Blockly from a CDN, so the browser also needs internet access. This first version supports the onboard LED, delays, repeat loops, and serial print messages.
 
