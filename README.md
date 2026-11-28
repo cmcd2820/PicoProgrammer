@@ -15,12 +15,14 @@ The debugger console uses the same USB serial connection as the uploader and mon
 
 ## Blocks
 
-- **Pico:** onboard LED, waits, repeat loops, and print messages.
+- **Pico:** onboard LED, waits, and repeat loops.
 - **Digital I/O:** set GPIO 0-22 or 26-28 high/low, and branch on a digital input with an optional pull-up or pull-down.
 - **PWM:** set a GPIO's frequency and duty cycle (0-100%).
-- **ADC:** read GPIO 26-28 as a 16-bit value, print it, or branch when it exceeds a threshold.
+- **ADC:** read GPIO 26-28 as a 16-bit value or branch when it exceeds a threshold.
+- **Serial:** print text or values to the debugger, write without a newline, or wait for a line sent from the debugger.
 
 Use only 3.3 V signals with Pico GPIO and ADC pins; never connect a 5 V signal.
+The current MicroPython firmware does not expose USB HID, so HID blocks are not available in this programmer.
 
 If the Pico is missing from the browser's port picker, make sure no other app is using its serial port and reconnect the Pico over USB. On Windows it may appear as **USB Serial Device (COMx)**.
 

@@ -36,6 +36,10 @@ picoGenerator.forBlock.pico_repeat = (block, generator) => {
 };
 picoGenerator.forBlock.pico_message = (block) =>
   `print(${JSON.stringify(block.getFieldValue("MESSAGE"))})\n`;
+picoGenerator.forBlock.pico_serial_write = (block) =>
+  `print(${JSON.stringify(block.getFieldValue("MESSAGE"))}, end="")\n`;
+picoGenerator.forBlock.pico_serial_input = (block, generator) =>
+  [`input(${JSON.stringify(block.getFieldValue("PROMPT"))})`, generator.ORDER_ATOMIC];
 picoGenerator.forBlock.pico_digital_write = (block) => {
   const pin = block.getFieldValue("PIN");
   return `gpio_out_${pin}.value(${block.getFieldValue("STATE")})\n`;
@@ -115,12 +119,29 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     type: "pico_message",
-    message0: "print %1",
+    message0: "print %1 to debugger",
     args0: [{ type: "field_input", name: "MESSAGE", text: "Hello, Pico!" }],
     previousStatement: null,
     nextStatement: null,
-    style: "pico_blocks",
+    style: "serial_blocks",
     tooltip: "Print a message to the Pico's serial console."
+  },
+  {
+    type: "pico_serial_write",
+    message0: "write %1 without newline",
+    args0: [{ type: "field_input", name: "MESSAGE", text: "Progress..." }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "serial_blocks",
+    tooltip: "Write text to the serial console without adding a newline."
+  },
+  {
+    type: "pico_serial_input",
+    message0: "read line from debugger with prompt %1",
+    args0: [{ type: "field_input", name: "PROMPT", text: "Type a value: " }],
+    output: "String",
+    style: "serial_blocks",
+    tooltip: "Wait for a line sent from the USB serial debugger."
   },
   {
     type: "pico_digital_write",
@@ -189,12 +210,12 @@ Blockly.defineBlocksWithJsonArray([
   },
   {
     type: "pico_print_value",
-    message0: "print value %1",
-    args0: [{ type: "input_value", name: "VALUE", check: "Number" }],
+    message0: "print value %1 to debugger",
+    args0: [{ type: "input_value", name: "VALUE" }],
     previousStatement: null,
     nextStatement: null,
-    style: "analog_blocks",
-    tooltip: "Print a numeric value, such as an ADC reading, to the serial console."
+    style: "serial_blocks",
+    tooltip: "Print a connected value, such as text, input, or an ADC reading, to the serial console."
   }
 ]);
 
@@ -223,13 +244,19 @@ const workspace = Blockly.inject("blockly-editor", {
         colourPrimary: "#8a6ac1",
         colourSecondary: "#7858ad",
         colourTertiary: "#614490"
+      },
+      serial_blocks: {
+        colourPrimary: "#54877f",
+        colourSecondary: "#46766f",
+        colourTertiary: "#365f59"
       }
     },
     categoryStyles: {
       pico_category: { colour: "#278354" },
       digital_category: { colour: "#3673ad" },
       pwm_category: { colour: "#bd7827" },
-      analog_category: { colour: "#7858ad" }
+      analog_category: { colour: "#7858ad" },
+      serial_category: { colour: "#46766f" }
     },
     componentStyles: {
       workspaceBackgroundColour: "#ffffff",

@@ -100,7 +100,6 @@
         <block type="pico_led"></block>
         <block type="pico_wait"></block>
         <block type="pico_repeat"></block>
-        <block type="pico_message"></block>
       </category>
       <category name="Digital I/O" categorystyle="digital_category">
         <block type="pico_digital_write"></block>
@@ -111,14 +110,19 @@
       </category>
       <category name="ADC" categorystyle="analog_category">
         <block type="pico_adc_if"></block>
+        <block type="pico_adc_read"></block>
+      </category>
+      <category name="Serial" categorystyle="serial_category">
+        <block type="pico_message"></block>
         <block type="pico_print_value">
           <value name="VALUE">
-            <shadow type="pico_adc_read">
-              <field name="PIN">26</field>
+            <shadow type="text">
+              <field name="TEXT">Hello, Pico!</field>
             </shadow>
           </value>
         </block>
-        <block type="pico_adc_read"></block>
+        <block type="pico_serial_write"></block>
+        <block type="pico_serial_input"></block>
       </category>
     </xml>
   </body>
