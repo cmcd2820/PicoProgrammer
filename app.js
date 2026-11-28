@@ -7,8 +7,15 @@ const connectionStatus = document.getElementById("connection-status");
 const statusDot = document.getElementById("status-dot");
 const pythonPreview = document.getElementById("python-preview");
 const clearButton = document.getElementById("clear-button");
+const serialStatus = document.getElementById("serial-status");
+const serialOutput = document.getElementById("serial-output");
+const serialInputForm = document.getElementById("serial-input-form");
+const serialInput = document.getElementById("serial-input");
+const serialSendButton = document.getElementById("serial-send-button");
+const clearSerialButton = document.getElementById("clear-serial-button");
 const GPIO_PINS = Array.from({ length: 23 }, (_, pin) => pin).concat([26, 27, 28]);
 const gpioOptions = () => GPIO_PINS.map((pin) => [String(pin), String(pin)]);
+const MAX_SERIAL_OUTPUT_LENGTH = 20000;
 
 function digitalInputName(pin, pull) {
   return `gpio_in_${pin}_${pull.toLowerCase()}`;
@@ -322,6 +329,17 @@ function refreshPreview() {
   pythonPreview.textContent = generatedProgram();
 }
 
+function appendSerialOutput(text) {
+  if (serialOutput.textContent === "Connect and send a program to see serial output.") {
+    serialOutput.textContent = "";
+  }
+  serialOutput.textContent += text;
+  if (serialOutput.textContent.length > MAX_SERIAL_OUTPUT_LENGTH) {
+    serialOutput.textContent = serialOutput.textContent.slice(-MAX_SERIAL_OUTPUT_LENGTH);
+  }
+  serialOutput.scrollTop = serialOutput.scrollHeight;
+}
+
 addStarterProgram();
 workspace.getToolbox().selectItemByPosition(0);
 workspace.addChangeListener((event) => {
@@ -348,6 +366,8 @@ class PicoConnection {
     this.writer = null;
     this.readError = null;
     this.inRawRepl = false;
+    this.consoleEnabled = false;
+    this.onConsoleOutput = null;
   }
 
   async open() {
@@ -363,7 +383,11 @@ class PicoConnection {
       while (true) {
         const { value, done } = await this.reader.read();
         if (done) break;
-        this.buffer += decoder.decode(value, { stream: true });
+        const text = decoder.decode(value, { stream: true });
+        if (this.consoleEnabled && this.onConsoleOutput) {
+          this.onConsoleOutput(text);
+        }
+        if (!this.consoleEnabled || this.waiters.length) this.buffer += text;
         this.resolveWaiters();
       }
     } catch (error) {
@@ -431,6 +455,7 @@ class PicoConnection {
   }
 
   async upload(source) {
+    this.consoleEnabled = false;
     await this.enterRawRepl();
     this.buffer = "";
     await this.write(`open("main.py", "w").write(${JSON.stringify(source)})\x04`);
@@ -441,6 +466,7 @@ class PicoConnection {
     await this.waitFor(">>>", 5000);
     this.inRawRepl = false;
     await this.write("\x04");
+    this.consoleEnabled = true;
   }
 
   async close() {
@@ -464,6 +490,28 @@ function setMessage(text, isError = false) {
   appMessage.classList.toggle("error", isError);
 }
 
+clearSerialButton.addEventListener("click", () => {
+  serialOutput.textContent = "";
+});
+
+serialInputForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!connection || !connection.consoleEnabled || !serialInput.value.trim()) return;
+
+  const line = serialInput.value;
+  serialInput.value = "";
+  serialSendButton.disabled = true;
+  try {
+    await connection.write(`${line}\r\n`);
+  } catch (error) {
+    setMessage(`Could not send serial input: ${error.message}`, true);
+  } finally {
+    serialSendButton.disabled = !connection || !connection.consoleEnabled;
+    serialInput.disabled = serialSendButton.disabled;
+    if (!serialInput.disabled) serialInput.focus();
+  }
+});
+
 connectButton.addEventListener("click", async () => {
   if (!("serial" in navigator)) {
     setMessage("Web Serial is not available here. Open PicoProgrammer in Chrome or Edge on localhost or HTTPS.", true);
@@ -475,6 +523,7 @@ connectButton.addEventListener("click", async () => {
   try {
     const port = await navigator.serial.requestPort();
     candidate = new PicoConnection(port);
+    candidate.onConsoleOutput = appendSerialOutput;
     await candidate.open();
     await candidate.enterRawRepl();
     connection = candidate;
@@ -482,6 +531,7 @@ connectButton.addEventListener("click", async () => {
     statusDot.classList.add("connected");
     uploadButton.disabled = false;
     connectButton.textContent = "Connected";
+    serialStatus.textContent = "Connected. Send a program to start monitoring.";
     setMessage("Connected. Your blocks are ready to send.");
   } catch (error) {
     if (candidate) {
@@ -497,6 +547,9 @@ connectButton.addEventListener("click", async () => {
       setMessage(error.message || "Could not connect to the Pico.", true);
     }
     connection = null;
+    serialStatus.textContent = "Not connected.";
+    serialSendButton.disabled = true;
+    serialInput.disabled = true;
   } finally {
     connectButton.disabled = false;
   }
@@ -505,14 +558,21 @@ connectButton.addEventListener("click", async () => {
 uploadButton.addEventListener("click", async () => {
   if (!connection) return;
   uploadButton.disabled = true;
+  serialSendButton.disabled = true;
+  serialInput.disabled = true;
+  serialStatus.textContent = "Uploading program...";
   setMessage("Sending main.py to your Pico...");
   try {
     await connection.upload(generatedProgram());
+    serialStatus.textContent = "Monitoring Pico output at 115200 baud.";
     setMessage("Program sent and restarted. Your Pico is running main.py.");
   } catch (error) {
+    serialStatus.textContent = "Serial monitoring paused until the upload completes.";
     setMessage(error.message || "Could not send the program to your Pico.", true);
   } finally {
     uploadButton.disabled = false;
+    serialSendButton.disabled = !connection || !connection.consoleEnabled;
+    serialInput.disabled = serialSendButton.disabled;
   }
 });
 

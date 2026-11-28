@@ -356,6 +356,115 @@ h1 span {
   color: #405649;
 }
 
+.serial-panel {
+  margin-top: 16px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: 0 8px 26px #27402b08;
+}
+
+.serial-panel summary {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.serial-panel summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--green);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.serial-panel[open] summary::after {
+  content: "\2212";
+}
+
+.serial-panel summary strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.serial-status {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.serial-console {
+  padding: 0 20px 20px;
+}
+
+.serial-toolbar,
+.serial-input-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.serial-toolbar {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.serial-toolbar p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.serial-output {
+  height: 220px;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  color: #d9e8dc;
+  background: #18251e;
+  border-radius: 10px;
+  font: 11px/1.7 "DM Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.serial-input-form {
+  margin-top: 12px;
+}
+
+.serial-input-form label {
+  color: #5e6e63;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.serial-input-form input {
+  min-width: 0;
+  flex: 1;
+  height: 38px;
+  padding: 0 11px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #dfe6df;
+  border-radius: 9px;
+  font: 12px "DM Mono", monospace;
+}
+
+.serial-input-form input:focus {
+  outline: 2px solid #237b5733;
+  border-color: #75ad8b;
+}
+
+.serial-input-form input:disabled {
+  background: #f4f6f3;
+}
+
 .app-message {
   min-height: 20px;
   margin: 12px 3px 0;
@@ -430,6 +539,20 @@ h1 span {
   .device-status {
     margin-right: auto;
     font-size: 10px;
+  }
+
+  .serial-panel summary,
+  .serial-console {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .serial-input-form {
+    flex-wrap: wrap;
+  }
+
+  .serial-input-form label {
+    width: 100%;
   }
 
   .button {

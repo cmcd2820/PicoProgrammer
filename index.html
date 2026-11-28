@@ -69,6 +69,28 @@
         </aside>
       </section>
 
+      <details class="serial-panel">
+        <summary>
+          <span>
+            <span class="panel-kicker">USB SERIAL</span>
+            <strong>Debugger console</strong>
+          </span>
+          <span id="serial-status" class="serial-status">Not connected.</span>
+        </summary>
+        <div class="serial-console">
+          <div class="serial-toolbar">
+            <p>Program output appears here. Send a line to programs that read input.</p>
+            <button id="clear-serial-button" class="copy-button" type="button">Clear output</button>
+          </div>
+          <pre id="serial-output" class="serial-output" aria-label="Pico serial output" aria-live="polite">Connect and send a program to see serial output.</pre>
+          <form id="serial-input-form" class="serial-input-form">
+            <label for="serial-input">Send to Pico</label>
+            <input id="serial-input" type="text" autocomplete="off" placeholder="Type a line and press Enter" disabled>
+            <button id="serial-send-button" class="button button-primary" type="submit" disabled>Send</button>
+          </form>
+        </div>
+      </details>
+
       <p id="app-message" class="app-message" role="status" aria-live="polite"></p>
       <p class="footer-note">Made for curious minds <span aria-hidden="true">✳</span> Runs in your browser</p>
     </main>
