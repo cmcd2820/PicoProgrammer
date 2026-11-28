@@ -41,6 +41,8 @@ picoGenerator.forBlock.pico_serial_write = (block) =>
   `print(${JSON.stringify(block.getFieldValue("MESSAGE"))}, end="")\n`;
 picoGenerator.forBlock.pico_serial_input = (block, generator) =>
   [`input(${JSON.stringify(block.getFieldValue("PROMPT"))})`, generator.ORDER_ATOMIC];
+picoGenerator.forBlock.pico_hid_press_key = (block) =>
+  `keyboard.press(Keycode.${block.getFieldValue("KEY")})\nkeyboard.release_all()\n`;
 picoGenerator.forBlock.pico_hid_mouse_move = (block) =>
   `mouse.move(x=${block.getFieldValue("X")}, y=${block.getFieldValue("Y")}, wheel=${block.getFieldValue("WHEEL")})\n`;
 picoGenerator.forBlock.pico_hid_mouse_click = (block) =>
@@ -149,6 +151,30 @@ Blockly.defineBlocksWithJsonArray([
     output: "String",
     style: "serial_blocks",
     tooltip: "Wait for a line sent from the USB serial debugger."
+  },
+  {
+    type: "pico_hid_press_key",
+    message0: "press key %1",
+    args0: [{
+      type: "field_dropdown",
+      name: "KEY",
+      options: [
+        ["enter", "ENTER"],
+        ["escape", "ESCAPE"],
+        ["tab", "TAB"],
+        ["space", "SPACEBAR"],
+        ["backspace", "BACKSPACE"],
+        ["delete", "DELETE"],
+        ["up arrow", "UP_ARROW"],
+        ["down arrow", "DOWN_ARROW"],
+        ["left arrow", "LEFT_ARROW"],
+        ["right arrow", "RIGHT_ARROW"]
+      ]
+    }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "hid_blocks",
+    tooltip: "Press and release a common USB keyboard key."
   },
   {
     type: "pico_hid_mouse_move",
@@ -369,6 +395,7 @@ function generatedProgram() {
   const adcPins = new Set();
   let needsMouse = false;
   let needsMediaControl = false;
+  let needsKeyboard = false;
 
   for (const block of blockList) {
     if (block.type === "pico_digital_write") {
@@ -381,6 +408,8 @@ function generatedProgram() {
       pwmPins.add(block.getFieldValue("PIN"));
     } else if (block.type === "pico_adc_read" || block.type === "pico_adc_if") {
       adcPins.add(block.getFieldValue("PIN"));
+    } else if (block.type === "pico_hid_press_key") {
+      needsKeyboard = true;
     } else if (block.type === "pico_hid_mouse_move" || block.type === "pico_hid_mouse_click") {
       needsMouse = true;
     } else if (block.type === "pico_hid_media") {
@@ -420,7 +449,12 @@ function generatedProgram() {
       setup.push(`adc_${pin} = analogio.AnalogIn(board.GP${pin})`);
     }
   }
-  if (needsMouse || needsMediaControl) imports.push("import usb_hid");
+  if (needsKeyboard || needsMouse || needsMediaControl) imports.push("import usb_hid");
+  if (needsKeyboard) {
+    imports.push("from adafruit_hid.keyboard import Keyboard");
+    imports.push("from adafruit_hid.keycode import Keycode");
+    setup.push("keyboard = Keyboard(usb_hid.devices)");
+  }
   if (needsMouse) {
     imports.push("from adafruit_hid.mouse import Mouse");
     setup.push("mouse = Mouse(usb_hid.devices)");
