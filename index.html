@@ -44,7 +44,10 @@
               <span class="panel-kicker">BLOCK EDITOR</span>
               <h2>Your program</h2>
             </div>
-            <span class="starter-badge"><span aria-hidden="true">●</span> Drag a Pico block to add it</span>
+            <div class="editor-tools">
+              <button id="clear-button" class="copy-button" type="button">Clear workspace</button>
+              <span class="starter-badge"><span aria-hidden="true">●</span> Drag blocks from the toolbox</span>
+            </div>
           </div>
           <div id="blockly-editor" aria-label="Visual block programming editor"></div>
         </div>
@@ -76,6 +79,24 @@
         <block type="pico_wait"></block>
         <block type="pico_repeat"></block>
         <block type="pico_message"></block>
+      </category>
+      <category name="Digital I/O" categorystyle="digital_category">
+        <block type="pico_digital_write"></block>
+        <block type="pico_digital_if"></block>
+      </category>
+      <category name="PWM" categorystyle="pwm_category">
+        <block type="pico_pwm_write"></block>
+      </category>
+      <category name="ADC" categorystyle="analog_category">
+        <block type="pico_adc_if"></block>
+        <block type="pico_print_value">
+          <value name="VALUE">
+            <shadow type="pico_adc_read">
+              <field name="PIN">26</field>
+            </shadow>
+          </value>
+        </block>
+        <block type="pico_adc_read"></block>
       </category>
     </xml>
   </body>

@@ -9,7 +9,16 @@ A tiny block-based web app for creating beginner-friendly MicroPython programs f
 3. Open the app in standalone Chrome or Edge (not a VS Code preview), close Thonny or other serial monitors, click **Connect Pico**, and select the Pico's USB serial port.
 4. Drag blocks from the **Pico** toolbox on the left into the workspace, then click **Send to Pico**. The app writes `main.py` to the Pico and restarts it.
 
-Web Serial requires a supported Chromium browser and a secure context (`localhost` or HTTPS). The app loads Blockly from a CDN, so the browser also needs internet access. This first version supports the onboard LED, delays, repeat loops, and serial print messages.
+Web Serial requires a supported Chromium browser and a secure context (`localhost` or HTTPS). The app loads Blockly from a CDN, so the browser also needs internet access.
+
+## Blocks
+
+- **Pico:** onboard LED, waits, repeat loops, and print messages.
+- **Digital I/O:** set GPIO 0-22 or 26-28 high/low, and branch on a digital input with an optional pull-up or pull-down.
+- **PWM:** set a GPIO's frequency and duty cycle (0-100%).
+- **ADC:** read GPIO 26-28 as a 16-bit value, print it, or branch when it exceeds a threshold.
+
+Use only 3.3 V signals with Pico GPIO and ADC pins; never connect a 5 V signal.
 
 If the Pico is missing from the browser's port picker, make sure no other app is using its serial port and reconnect the Pico over USB. On Windows it may appear as **USB Serial Device (COMx)**.
 

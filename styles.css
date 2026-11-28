@@ -221,6 +221,7 @@ h1 span {
 .panel-heading {
   min-height: 43px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -232,6 +233,14 @@ h1 span {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.25px;
+}
+
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .panel-kicker {
@@ -283,6 +292,11 @@ h1 span {
 .copy-button:hover {
   color: var(--green);
   border-color: #b6d4c2;
+}
+
+.copy-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .code-description {

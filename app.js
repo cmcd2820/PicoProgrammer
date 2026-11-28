@@ -6,8 +6,17 @@ const uploadButton = document.getElementById("upload-button");
 const connectionStatus = document.getElementById("connection-status");
 const statusDot = document.getElementById("status-dot");
 const pythonPreview = document.getElementById("python-preview");
+const clearButton = document.getElementById("clear-button");
+const GPIO_PINS = Array.from({ length: 23 }, (_, pin) => pin).concat([26, 27, 28]);
+const gpioOptions = () => GPIO_PINS.map((pin) => [String(pin), String(pin)]);
+
+function digitalInputName(pin, pull) {
+  return `gpio_in_${pin}_${pull.toLowerCase()}`;
+}
 
 const picoGenerator = new Blockly.Generator("MicroPython");
+picoGenerator.ORDER_ATOMIC = 0;
+picoGenerator.ORDER_NONE = 99;
 picoGenerator.forBlock.pico_led = (block) =>
   `led.value(${block.getFieldValue("STATE") === "ON" ? "1" : "0"})\n`;
 picoGenerator.forBlock.pico_wait = (block) =>
@@ -20,6 +29,35 @@ picoGenerator.forBlock.pico_repeat = (block, generator) => {
 };
 picoGenerator.forBlock.pico_message = (block) =>
   `print(${JSON.stringify(block.getFieldValue("MESSAGE"))})\n`;
+picoGenerator.forBlock.pico_digital_write = (block) => {
+  const pin = block.getFieldValue("PIN");
+  return `gpio_out_${pin}.value(${block.getFieldValue("STATE")})\n`;
+};
+picoGenerator.forBlock.pico_digital_if = (block, generator) => {
+  const pin = block.getFieldValue("PIN");
+  const pull = block.getFieldValue("PULL");
+  const value = block.getFieldValue("STATE") === "HIGH" ? "1" : "0";
+  const body = generator.statementToCode(block, "BODY") || generator.INDENT + "pass\n";
+  return `if ${digitalInputName(pin, pull)}.value() == ${value}:\n${body}`;
+};
+picoGenerator.forBlock.pico_pwm_write = (block) => {
+  const pin = block.getFieldValue("PIN");
+  const frequency = block.getFieldValue("FREQUENCY");
+  const duty = Math.round(Number(block.getFieldValue("DUTY")) * 65535 / 100);
+  return `pwm_${pin}.freq(${frequency})\npwm_${pin}.duty_u16(${duty})\n`;
+};
+picoGenerator.forBlock.pico_adc_read = (block, generator) =>
+  [`adc_${block.getFieldValue("PIN")}.read_u16()`, generator.ORDER_ATOMIC];
+picoGenerator.forBlock.pico_adc_if = (block, generator) => {
+  const pin = block.getFieldValue("PIN");
+  const threshold = block.getFieldValue("THRESHOLD");
+  const body = generator.statementToCode(block, "BODY") || generator.INDENT + "pass\n";
+  return `if adc_${pin}.read_u16() > ${threshold}:\n${body}`;
+};
+picoGenerator.forBlock.pico_print_value = (block, generator) => {
+  const value = generator.valueToCode(block, "VALUE", generator.ORDER_NONE) || "0";
+  return `print(${value})\n`;
+};
 picoGenerator.scrub_ = (block, code) => {
   const nextBlock = block.nextConnection && block.nextConnection.targetBlock();
   return code + (nextBlock ? picoGenerator.blockToCode(nextBlock) : "");
@@ -76,6 +114,80 @@ Blockly.defineBlocksWithJsonArray([
     nextStatement: null,
     style: "pico_blocks",
     tooltip: "Print a message to the Pico's serial console."
+  },
+  {
+    type: "pico_digital_write",
+    message0: "set GPIO %1 to %2",
+    args0: [
+      { type: "field_dropdown", name: "PIN", options: gpioOptions() },
+      { type: "field_dropdown", name: "STATE", options: [["low", "0"], ["high", "1"]] }
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    style: "digital_blocks",
+    tooltip: "Set a GPIO pin to a digital low or high level."
+  },
+  {
+    type: "pico_digital_if",
+    message0: "if GPIO %1 is %2 with pull %3 %4",
+    args0: [
+      { type: "field_dropdown", name: "PIN", options: gpioOptions() },
+      { type: "field_dropdown", name: "STATE", options: [["low", "LOW"], ["high", "HIGH"]] },
+      {
+        type: "field_dropdown",
+        name: "PULL",
+        options: [["none", "NONE"], ["up", "UP"], ["down", "DOWN"]]
+      },
+      { type: "input_statement", name: "BODY" }
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    style: "digital_blocks",
+    tooltip: "Run the nested blocks when a GPIO input reads low or high."
+  },
+  {
+    type: "pico_pwm_write",
+    message0: "set PWM GPIO %1 at %2 Hz to %3 %",
+    args0: [
+      { type: "field_dropdown", name: "PIN", options: gpioOptions() },
+      { type: "field_number", name: "FREQUENCY", value: 1000, min: 1, max: 125000, precision: 1 },
+      { type: "field_number", name: "DUTY", value: 50, min: 0, max: 100, precision: 1 }
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    style: "pwm_blocks",
+    tooltip: "Set a PWM output frequency and duty cycle percentage."
+  },
+  {
+    type: "pico_adc_read",
+    message0: "ADC reading GPIO %1",
+    args0: [{ type: "field_dropdown", name: "PIN", options: [["26", "26"], ["27", "27"], ["28", "28"]] }],
+    output: "Number",
+    style: "analog_blocks",
+    tooltip: "Read a 16-bit analog value from GPIO 26, 27, or 28."
+  },
+  {
+    type: "pico_adc_if",
+    message0: "if ADC GPIO %1 is above %2 %3 %4",
+    args0: [
+      { type: "field_dropdown", name: "PIN", options: [["26", "26"], ["27", "27"], ["28", "28"]] },
+      { type: "field_number", name: "THRESHOLD", value: 32768, min: 0, max: 65535, precision: 1 },
+      { type: "input_dummy" },
+      { type: "input_statement", name: "BODY" }
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    style: "analog_blocks",
+    tooltip: "Run the nested blocks when an ADC reading exceeds the threshold."
+  },
+  {
+    type: "pico_print_value",
+    message0: "print value %1",
+    args0: [{ type: "input_value", name: "VALUE", check: "Number" }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "analog_blocks",
+    tooltip: "Print a numeric value, such as an ADC reading, to the serial console."
   }
 ]);
 
@@ -89,10 +201,28 @@ const workspace = Blockly.inject("blockly-editor", {
         colourPrimary: "#39a66f",
         colourSecondary: "#329562",
         colourTertiary: "#28794f"
+      },
+      digital_blocks: {
+        colourPrimary: "#4386c6",
+        colourSecondary: "#3673ad",
+        colourTertiary: "#2b5e91"
+      },
+      pwm_blocks: {
+        colourPrimary: "#d18b36",
+        colourSecondary: "#bd7827",
+        colourTertiary: "#9e621f"
+      },
+      analog_blocks: {
+        colourPrimary: "#8a6ac1",
+        colourSecondary: "#7858ad",
+        colourTertiary: "#614490"
       }
     },
     categoryStyles: {
-      pico_category: { colour: "#278354" }
+      pico_category: { colour: "#278354" },
+      digital_category: { colour: "#3673ad" },
+      pwm_category: { colour: "#bd7827" },
+      analog_category: { colour: "#7858ad" }
     },
     componentStyles: {
       workspaceBackgroundColour: "#ffffff",
@@ -105,6 +235,7 @@ const workspace = Blockly.inject("blockly-editor", {
       insertionMarkerColour: "#54a878"
     }
   }),
+  media: "https://unpkg.com/blockly@11.2.2/media/",
   trashcan: true,
   grid: { spacing: 22, length: 3, colour: "#edf1eb", snap: true },
   zoom: { controls: true, wheel: true, startScale: 0.88, maxScale: 1.3, minScale: 0.55 }
@@ -137,7 +268,54 @@ function addStarterProgram() {
 
 function generatedProgram() {
   const blocks = picoGenerator.workspaceToCode(workspace).trimEnd();
-  return `from machine import Pin\nimport time\n\nled = Pin("LED", Pin.OUT)\n\n${blocks || "pass"}\n`;
+  const blockList = workspace.getAllBlocks(false);
+  const digitalOutputPins = new Set();
+  const digitalInputs = new Map();
+  const pwmPins = new Set();
+  const adcPins = new Set();
+
+  for (const block of blockList) {
+    if (block.type === "pico_digital_write") {
+      digitalOutputPins.add(block.getFieldValue("PIN"));
+    } else if (block.type === "pico_digital_if") {
+      const pin = block.getFieldValue("PIN");
+      const pull = block.getFieldValue("PULL");
+      digitalInputs.set(`${pin}_${pull.toLowerCase()}`, { pin, pull });
+    } else if (block.type === "pico_pwm_write") {
+      pwmPins.add(block.getFieldValue("PIN"));
+    } else if (block.type === "pico_adc_read" || block.type === "pico_adc_if") {
+      adcPins.add(block.getFieldValue("PIN"));
+    }
+  }
+
+  const machineImports = ["Pin"];
+  const setup = ['led = Pin("LED", Pin.OUT)'];
+  if (digitalOutputPins.size) {
+    for (const pin of Array.from(digitalOutputPins).sort((a, b) => Number(a) - Number(b))) {
+      setup.push(`gpio_out_${pin} = Pin(${pin}, Pin.OUT)`);
+    }
+  }
+  if (digitalInputs.size) {
+    for (const { pin, pull } of Array.from(digitalInputs.values()).sort((a, b) =>
+      Number(a.pin) - Number(b.pin) || a.pull.localeCompare(b.pull))) {
+      const pullArgument = pull === "NONE" ? "" : `, Pin.PULL_${pull}`;
+      setup.push(`${digitalInputName(pin, pull)} = Pin(${pin}, Pin.IN${pullArgument})`);
+    }
+  }
+  if (pwmPins.size) {
+    machineImports.push("PWM");
+    for (const pin of Array.from(pwmPins).sort((a, b) => Number(a) - Number(b))) {
+      setup.push(`pwm_${pin} = PWM(Pin(${pin}))`);
+    }
+  }
+  if (adcPins.size) {
+    machineImports.push("ADC");
+    for (const pin of Array.from(adcPins).sort((a, b) => Number(a) - Number(b))) {
+      setup.push(`adc_${pin} = ADC(${pin})`);
+    }
+  }
+
+  return `from machine import ${machineImports.join(", ")}\nimport time\n\n${setup.join("\n")}\n\n${blocks || "pass"}\n`;
 }
 
 function refreshPreview() {
@@ -147,7 +325,16 @@ function refreshPreview() {
 addStarterProgram();
 workspace.getToolbox().selectItemByPosition(0);
 workspace.addChangeListener((event) => {
-  if (!event.isUiEvent) refreshPreview();
+  if (!event.isUiEvent) {
+    refreshPreview();
+    clearButton.disabled = workspace.getAllBlocks(false).length === 0;
+  }
+});
+clearButton.disabled = workspace.getAllBlocks(false).length === 0;
+clearButton.addEventListener("click", () => {
+  if (workspace.getAllBlocks(false).length && window.confirm("Clear all blocks from the workspace?")) {
+    workspace.clear();
+  }
 });
 refreshPreview();
 window.addEventListener("resize", () => Blockly.svgResize(workspace));
