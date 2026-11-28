@@ -15,4 +15,4 @@ If the Pico is missing from the browser's port picker, make sure no other app is
 
 ## Safety and compatibility
 
-The Pico must already be running MicroPython. Sending a program replaces the Pico's existing `main.py` and soft-restarts the device; save any existing program before uploading. The uploaded program starts running immediately, and a forever loop can be stopped by reconnecting and interrupting it.
+The Pico must already be running MicroPython. Sending a program replaces the Pico's existing `main.py` and soft-restarts the device; save any existing program before uploading. The uploaded program starts running immediately. Sending an update interrupts the running program, replaces `main.py`, and restarts it again.

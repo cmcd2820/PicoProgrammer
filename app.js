@@ -159,6 +159,7 @@ class PicoConnection {
     this.reader = null;
     this.writer = null;
     this.readError = null;
+    this.inRawRepl = false;
   }
 
   async open() {
@@ -228,6 +229,8 @@ class PicoConnection {
   }
 
   async enterRawRepl() {
+    if (this.inRawRepl) return;
+
     await this.write("\x03");
     await new Promise((resolve) => setTimeout(resolve, 120));
     await this.write("\x03");
@@ -236,9 +239,11 @@ class PicoConnection {
     await this.write("\x01");
     await this.waitFor("raw REPL; CTRL-B to exit");
     await this.waitFor(">");
+    this.inRawRepl = true;
   }
 
   async upload(source) {
+    await this.enterRawRepl();
     this.buffer = "";
     await this.write(`open("main.py", "w").write(${JSON.stringify(source)})\x04`);
     await this.waitFor("OK", 15000);
@@ -246,6 +251,7 @@ class PicoConnection {
     this.buffer = "";
     await this.write("\x02");
     await this.waitFor(">>>", 5000);
+    this.inRawRepl = false;
     await this.write("\x04");
   }
 
