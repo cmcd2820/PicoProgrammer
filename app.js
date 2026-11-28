@@ -277,9 +277,10 @@ connectButton.addEventListener("click", async () => {
   }
   connectButton.disabled = true;
   setMessage("Choose your Pico in the browser's USB device picker.");
+  let candidate = null;
   try {
     const port = await navigator.serial.requestPort();
-    const candidate = new PicoConnection(port);
+    candidate = new PicoConnection(port);
     await candidate.open();
     await candidate.enterRawRepl();
     connection = candidate;
@@ -289,6 +290,13 @@ connectButton.addEventListener("click", async () => {
     connectButton.textContent = "Connected";
     setMessage("Connected. Your blocks are ready to send.");
   } catch (error) {
+    if (candidate) {
+      try {
+        await candidate.close();
+      } catch (closeError) {
+        console.error("Could not close the Pico serial port after a connection error.", closeError);
+      }
+    }
     setMessage(error.message || "Could not connect to the Pico.", true);
     connection = null;
   } finally {
