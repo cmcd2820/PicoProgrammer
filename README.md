@@ -19,10 +19,11 @@ The app uses the File System Access API to write `code.py` and Web Serial for th
 - **PWM:** set a GPIO's frequency and duty cycle (0-100%).
 - **ADC:** read GPIO 26-28 as a 16-bit value or branch when it exceeds a threshold.
 - **Serial:** print text or values to the debugger, write without a newline, or wait for a line sent from the debugger.
-- **HID:** press common keyboard navigation keys, move/click a mouse, or send media controls. Install `adafruit_hid` from the Adafruit CircuitPython Library Bundle into `CIRCUITPY/lib` before using these blocks.
+- **HID:** press/release keyboard keys (including modifiers for combinations), move/press/release/click mouse buttons, or send media controls. Pair press and release blocks to avoid leaving a key or button held. Install `adafruit_hid` from the Adafruit CircuitPython Library Bundle into `CIRCUITPY/lib` before using these blocks.
 
 Use only 3.3 V signals with Pico GPIO and ADC pins; never connect a 5 V signal.
 Joystick HID requires a custom USB report descriptor and is not included in the standard block set.
+Stock CircuitPython for the Raspberry Pi Pico does not expose the BOOTSEL button as a `board` pin, so it cannot be read as a normal input block.
 
 If the Pico is missing from the browser's port picker, make sure no other app is using its serial port and reconnect the Pico over USB. On Windows it may appear as **USB Serial Device (COMx)**.
 

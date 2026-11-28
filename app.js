@@ -16,6 +16,36 @@ const serialSendButton = document.getElementById("serial-send-button");
 const clearSerialButton = document.getElementById("clear-serial-button");
 const GPIO_PINS = Array.from({ length: 23 }, (_, pin) => pin).concat([26, 27, 28]);
 const gpioOptions = () => GPIO_PINS.map((pin) => [String(pin), String(pin)]);
+const HID_KEY_OPTIONS = [
+  ["control", "CONTROL"],
+  ["shift", "SHIFT"],
+  ["alt", "ALT"],
+  ["windows / command", "GUI"],
+  ...Array.from({ length: 26 }, (_, index) => {
+    const key = String.fromCharCode(65 + index);
+    return [key, key];
+  }),
+  ["0", "ZERO"],
+  ["1", "ONE"],
+  ["2", "TWO"],
+  ["3", "THREE"],
+  ["4", "FOUR"],
+  ["5", "FIVE"],
+  ["6", "SIX"],
+  ["7", "SEVEN"],
+  ["8", "EIGHT"],
+  ["9", "NINE"],
+  ["enter", "ENTER"],
+  ["escape", "ESCAPE"],
+  ["tab", "TAB"],
+  ["space", "SPACEBAR"],
+  ["backspace", "BACKSPACE"],
+  ["delete", "DELETE"],
+  ["up arrow", "UP_ARROW"],
+  ["down arrow", "DOWN_ARROW"],
+  ["left arrow", "LEFT_ARROW"],
+  ["right arrow", "RIGHT_ARROW"]
+];
 const MAX_SERIAL_OUTPUT_LENGTH = 20000;
 
 function digitalInputName(pin, pull) {
@@ -42,9 +72,15 @@ picoGenerator.forBlock.pico_serial_write = (block) =>
 picoGenerator.forBlock.pico_serial_input = (block, generator) =>
   [`input(${JSON.stringify(block.getFieldValue("PROMPT"))})`, generator.ORDER_ATOMIC];
 picoGenerator.forBlock.pico_hid_press_key = (block) =>
-  `keyboard.press(Keycode.${block.getFieldValue("KEY")})\nkeyboard.release_all()\n`;
+  `keyboard.press(Keycode.${block.getFieldValue("KEY")})\n`;
+picoGenerator.forBlock.pico_hid_release_key = (block) =>
+  `keyboard.release(Keycode.${block.getFieldValue("KEY")})\n`;
 picoGenerator.forBlock.pico_hid_mouse_move = (block) =>
   `mouse.move(x=${block.getFieldValue("X")}, y=${block.getFieldValue("Y")}, wheel=${block.getFieldValue("WHEEL")})\n`;
+picoGenerator.forBlock.pico_hid_mouse_press = (block) =>
+  `mouse.press(Mouse.${block.getFieldValue("BUTTON")})\n`;
+picoGenerator.forBlock.pico_hid_mouse_release = (block) =>
+  `mouse.release(Mouse.${block.getFieldValue("BUTTON")})\n`;
 picoGenerator.forBlock.pico_hid_mouse_click = (block) =>
   `mouse.click(Mouse.${block.getFieldValue("BUTTON")})\n`;
 picoGenerator.forBlock.pico_hid_media = (block) =>
@@ -155,26 +191,20 @@ Blockly.defineBlocksWithJsonArray([
   {
     type: "pico_hid_press_key",
     message0: "press key %1",
-    args0: [{
-      type: "field_dropdown",
-      name: "KEY",
-      options: [
-        ["enter", "ENTER"],
-        ["escape", "ESCAPE"],
-        ["tab", "TAB"],
-        ["space", "SPACEBAR"],
-        ["backspace", "BACKSPACE"],
-        ["delete", "DELETE"],
-        ["up arrow", "UP_ARROW"],
-        ["down arrow", "DOWN_ARROW"],
-        ["left arrow", "LEFT_ARROW"],
-        ["right arrow", "RIGHT_ARROW"]
-      ]
-    }],
+    args0: [{ type: "field_dropdown", name: "KEY", options: HID_KEY_OPTIONS }],
     previousStatement: null,
     nextStatement: null,
     style: "hid_blocks",
-    tooltip: "Press and release a common USB keyboard key."
+    tooltip: "Press a key and keep it held until a matching release block runs."
+  },
+  {
+    type: "pico_hid_release_key",
+    message0: "release key %1",
+    args0: [{ type: "field_dropdown", name: "KEY", options: HID_KEY_OPTIONS }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "hid_blocks",
+    tooltip: "Release a key that was pressed earlier."
   },
   {
     type: "pico_hid_mouse_move",
@@ -188,6 +218,32 @@ Blockly.defineBlocksWithJsonArray([
     nextStatement: null,
     style: "hid_blocks",
     tooltip: "Move the USB mouse pointer or scroll wheel."
+  },
+  {
+    type: "pico_hid_mouse_press",
+    message0: "press mouse %1 button",
+    args0: [{
+      type: "field_dropdown",
+      name: "BUTTON",
+      options: [["left", "LEFT_BUTTON"], ["right", "RIGHT_BUTTON"], ["middle", "MIDDLE_BUTTON"]]
+    }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "hid_blocks",
+    tooltip: "Press and hold a USB mouse button."
+  },
+  {
+    type: "pico_hid_mouse_release",
+    message0: "release mouse %1 button",
+    args0: [{
+      type: "field_dropdown",
+      name: "BUTTON",
+      options: [["left", "LEFT_BUTTON"], ["right", "RIGHT_BUTTON"], ["middle", "MIDDLE_BUTTON"]]
+    }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "hid_blocks",
+    tooltip: "Release a USB mouse button that was pressed earlier."
   },
   {
     type: "pico_hid_mouse_click",
@@ -408,9 +464,14 @@ function generatedProgram() {
       pwmPins.add(block.getFieldValue("PIN"));
     } else if (block.type === "pico_adc_read" || block.type === "pico_adc_if") {
       adcPins.add(block.getFieldValue("PIN"));
-    } else if (block.type === "pico_hid_press_key") {
+    } else if (block.type === "pico_hid_press_key" || block.type === "pico_hid_release_key") {
       needsKeyboard = true;
-    } else if (block.type === "pico_hid_mouse_move" || block.type === "pico_hid_mouse_click") {
+    } else if (
+      block.type === "pico_hid_mouse_move"
+      || block.type === "pico_hid_mouse_press"
+      || block.type === "pico_hid_mouse_release"
+      || block.type === "pico_hid_mouse_click"
+    ) {
       needsMouse = true;
     } else if (block.type === "pico_hid_media") {
       needsMediaControl = true;
