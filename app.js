@@ -2,6 +2,7 @@
 
 const appMessage = document.getElementById("app-message");
 const connectButton = document.getElementById("connect-button");
+const selectDriveButton = document.getElementById("select-drive-button");
 const uploadButton = document.getElementById("upload-button");
 const connectionStatus = document.getElementById("connection-status");
 const statusDot = document.getElementById("status-dot");
@@ -21,11 +22,11 @@ function digitalInputName(pin, pull) {
   return `gpio_in_${pin}_${pull.toLowerCase()}`;
 }
 
-const picoGenerator = new Blockly.Generator("MicroPython");
+const picoGenerator = new Blockly.Generator("CircuitPython");
 picoGenerator.ORDER_ATOMIC = 0;
 picoGenerator.ORDER_NONE = 99;
 picoGenerator.forBlock.pico_led = (block) =>
-  `led.value(${block.getFieldValue("STATE") === "ON" ? "1" : "0"})\n`;
+  `led.value = ${block.getFieldValue("STATE") === "ON" ? "True" : "False"}\n`;
 picoGenerator.forBlock.pico_wait = (block) =>
   `time.sleep(${block.getFieldValue("SECONDS")})\n`;
 picoGenerator.forBlock.pico_repeat = (block, generator) => {
@@ -40,30 +41,36 @@ picoGenerator.forBlock.pico_serial_write = (block) =>
   `print(${JSON.stringify(block.getFieldValue("MESSAGE"))}, end="")\n`;
 picoGenerator.forBlock.pico_serial_input = (block, generator) =>
   [`input(${JSON.stringify(block.getFieldValue("PROMPT"))})`, generator.ORDER_ATOMIC];
+picoGenerator.forBlock.pico_hid_mouse_move = (block) =>
+  `mouse.move(x=${block.getFieldValue("X")}, y=${block.getFieldValue("Y")}, wheel=${block.getFieldValue("WHEEL")})\n`;
+picoGenerator.forBlock.pico_hid_mouse_click = (block) =>
+  `mouse.click(Mouse.${block.getFieldValue("BUTTON")})\n`;
+picoGenerator.forBlock.pico_hid_media = (block) =>
+  `consumer_control.send(ConsumerControlCode.${block.getFieldValue("ACTION")})\n`;
 picoGenerator.forBlock.pico_digital_write = (block) => {
   const pin = block.getFieldValue("PIN");
-  return `gpio_out_${pin}.value(${block.getFieldValue("STATE")})\n`;
+  return `gpio_out_${pin}.value = ${block.getFieldValue("STATE") === "1" ? "True" : "False"}\n`;
 };
 picoGenerator.forBlock.pico_digital_if = (block, generator) => {
   const pin = block.getFieldValue("PIN");
   const pull = block.getFieldValue("PULL");
-  const value = block.getFieldValue("STATE") === "HIGH" ? "1" : "0";
+  const value = block.getFieldValue("STATE") === "HIGH" ? "True" : "False";
   const body = generator.statementToCode(block, "BODY") || generator.INDENT + "pass\n";
-  return `if ${digitalInputName(pin, pull)}.value() == ${value}:\n${body}`;
+  return `if ${digitalInputName(pin, pull)}.value is ${value}:\n${body}`;
 };
 picoGenerator.forBlock.pico_pwm_write = (block) => {
   const pin = block.getFieldValue("PIN");
   const frequency = block.getFieldValue("FREQUENCY");
   const duty = Math.round(Number(block.getFieldValue("DUTY")) * 65535 / 100);
-  return `pwm_${pin}.freq(${frequency})\npwm_${pin}.duty_u16(${duty})\n`;
+  return `pwm_${pin}.frequency = ${frequency}\npwm_${pin}.duty_cycle = ${duty}\n`;
 };
 picoGenerator.forBlock.pico_adc_read = (block, generator) =>
-  [`adc_${block.getFieldValue("PIN")}.read_u16()`, generator.ORDER_ATOMIC];
+  [`adc_${block.getFieldValue("PIN")}.value`, generator.ORDER_ATOMIC];
 picoGenerator.forBlock.pico_adc_if = (block, generator) => {
   const pin = block.getFieldValue("PIN");
   const threshold = block.getFieldValue("THRESHOLD");
   const body = generator.statementToCode(block, "BODY") || generator.INDENT + "pass\n";
-  return `if adc_${pin}.read_u16() > ${threshold}:\n${body}`;
+  return `if adc_${pin}.value > ${threshold}:\n${body}`;
 };
 picoGenerator.forBlock.pico_print_value = (block, generator) => {
   const value = generator.valueToCode(block, "VALUE", generator.ORDER_NONE) || "0";
@@ -142,6 +149,53 @@ Blockly.defineBlocksWithJsonArray([
     output: "String",
     style: "serial_blocks",
     tooltip: "Wait for a line sent from the USB serial debugger."
+  },
+  {
+    type: "pico_hid_mouse_move",
+    message0: "move mouse x %1 y %2 wheel %3",
+    args0: [
+      { type: "field_number", name: "X", value: 0, min: -127, max: 127, precision: 1 },
+      { type: "field_number", name: "Y", value: 0, min: -127, max: 127, precision: 1 },
+      { type: "field_number", name: "WHEEL", value: 0, min: -127, max: 127, precision: 1 }
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    style: "hid_blocks",
+    tooltip: "Move the USB mouse pointer or scroll wheel."
+  },
+  {
+    type: "pico_hid_mouse_click",
+    message0: "click mouse %1 button",
+    args0: [{
+      type: "field_dropdown",
+      name: "BUTTON",
+      options: [["left", "LEFT_BUTTON"], ["right", "RIGHT_BUTTON"], ["middle", "MIDDLE_BUTTON"]]
+    }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "hid_blocks",
+    tooltip: "Click a USB mouse button."
+  },
+  {
+    type: "pico_hid_media",
+    message0: "media control %1",
+    args0: [{
+      type: "field_dropdown",
+      name: "ACTION",
+      options: [
+        ["play / pause", "PLAY_PAUSE"],
+        ["stop", "STOP"],
+        ["next track", "SCAN_NEXT_TRACK"],
+        ["previous track", "SCAN_PREVIOUS_TRACK"],
+        ["volume up", "VOLUME_INCREMENT"],
+        ["volume down", "VOLUME_DECREMENT"],
+        ["mute", "MUTE"]
+      ]
+    }],
+    previousStatement: null,
+    nextStatement: null,
+    style: "hid_blocks",
+    tooltip: "Send a standard USB consumer media-control action."
   },
   {
     type: "pico_digital_write",
@@ -249,6 +303,11 @@ const workspace = Blockly.inject("blockly-editor", {
         colourPrimary: "#54877f",
         colourSecondary: "#46766f",
         colourTertiary: "#365f59"
+      },
+      hid_blocks: {
+        colourPrimary: "#b45c80",
+        colourSecondary: "#9d4c6e",
+        colourTertiary: "#7d3c59"
       }
     },
     categoryStyles: {
@@ -256,7 +315,8 @@ const workspace = Blockly.inject("blockly-editor", {
       digital_category: { colour: "#3673ad" },
       pwm_category: { colour: "#bd7827" },
       analog_category: { colour: "#7858ad" },
-      serial_category: { colour: "#46766f" }
+      serial_category: { colour: "#46766f" },
+      hid_category: { colour: "#9d4c6e" }
     },
     componentStyles: {
       workspaceBackgroundColour: "#ffffff",
@@ -307,6 +367,8 @@ function generatedProgram() {
   const digitalInputs = new Map();
   const pwmPins = new Set();
   const adcPins = new Set();
+  let needsMouse = false;
+  let needsMediaControl = false;
 
   for (const block of blockList) {
     if (block.type === "pico_digital_write") {
@@ -319,37 +381,57 @@ function generatedProgram() {
       pwmPins.add(block.getFieldValue("PIN"));
     } else if (block.type === "pico_adc_read" || block.type === "pico_adc_if") {
       adcPins.add(block.getFieldValue("PIN"));
+    } else if (block.type === "pico_hid_mouse_move" || block.type === "pico_hid_mouse_click") {
+      needsMouse = true;
+    } else if (block.type === "pico_hid_media") {
+      needsMediaControl = true;
     }
   }
 
-  const machineImports = ["Pin"];
-  const setup = ['led = Pin("LED", Pin.OUT)'];
+  const imports = ["import board", "import digitalio", "import time"];
+  const setup = [
+    "led = digitalio.DigitalInOut(board.LED)",
+    "led.direction = digitalio.Direction.OUTPUT"
+  ];
   if (digitalOutputPins.size) {
     for (const pin of Array.from(digitalOutputPins).sort((a, b) => Number(a) - Number(b))) {
-      setup.push(`gpio_out_${pin} = Pin(${pin}, Pin.OUT)`);
+      setup.push(`gpio_out_${pin} = digitalio.DigitalInOut(board.GP${pin})`);
+      setup.push(`gpio_out_${pin}.direction = digitalio.Direction.OUTPUT`);
     }
   }
   if (digitalInputs.size) {
     for (const { pin, pull } of Array.from(digitalInputs.values()).sort((a, b) =>
       Number(a.pin) - Number(b.pin) || a.pull.localeCompare(b.pull))) {
-      const pullArgument = pull === "NONE" ? "" : `, Pin.PULL_${pull}`;
-      setup.push(`${digitalInputName(pin, pull)} = Pin(${pin}, Pin.IN${pullArgument})`);
+      const inputName = digitalInputName(pin, pull);
+      setup.push(`${inputName} = digitalio.DigitalInOut(board.GP${pin})`);
+      setup.push(`${inputName}.direction = digitalio.Direction.INPUT`);
+      if (pull !== "NONE") setup.push(`${inputName}.pull = digitalio.Pull.${pull}`);
     }
   }
   if (pwmPins.size) {
-    machineImports.push("PWM");
+    imports.push("import pwmio");
     for (const pin of Array.from(pwmPins).sort((a, b) => Number(a) - Number(b))) {
-      setup.push(`pwm_${pin} = PWM(Pin(${pin}))`);
+      setup.push(`pwm_${pin} = pwmio.PWMOut(board.GP${pin}, frequency=1000, duty_cycle=0, variable_frequency=True)`);
     }
   }
   if (adcPins.size) {
-    machineImports.push("ADC");
+    imports.push("import analogio");
     for (const pin of Array.from(adcPins).sort((a, b) => Number(a) - Number(b))) {
-      setup.push(`adc_${pin} = ADC(${pin})`);
+      setup.push(`adc_${pin} = analogio.AnalogIn(board.GP${pin})`);
     }
   }
+  if (needsMouse || needsMediaControl) imports.push("import usb_hid");
+  if (needsMouse) {
+    imports.push("from adafruit_hid.mouse import Mouse");
+    setup.push("mouse = Mouse(usb_hid.devices)");
+  }
+  if (needsMediaControl) {
+    imports.push("from adafruit_hid.consumer_control import ConsumerControl");
+    imports.push("from adafruit_hid.consumer_control_code import ConsumerControlCode");
+    setup.push("consumer_control = ConsumerControl(usb_hid.devices)");
+  }
 
-  return `from machine import ${machineImports.join(", ")}\nimport time\n\n${setup.join("\n")}\n\n${blocks || "pass"}\n`;
+  return `${imports.join("\n")}\n\n${setup.join("\n")}\n\n${blocks || "pass"}\n`;
 }
 
 function refreshPreview() {
@@ -387,14 +469,11 @@ window.addEventListener("resize", () => Blockly.svgResize(workspace));
 class PicoConnection {
   constructor(port) {
     this.port = port;
-    this.buffer = "";
-    this.waiters = [];
     this.reader = null;
     this.writer = null;
     this.readError = null;
-    this.inRawRepl = false;
-    this.consoleEnabled = false;
     this.onConsoleOutput = null;
+    this.onConnectionError = null;
   }
 
   async open() {
@@ -409,91 +488,33 @@ class PicoConnection {
     try {
       while (true) {
         const { value, done } = await this.reader.read();
-        if (done) break;
-        const text = decoder.decode(value, { stream: true });
-        if (this.consoleEnabled && this.onConsoleOutput) {
-          this.onConsoleOutput(text);
+        if (done) {
+          this.readError = new Error("The serial connection closed.");
+          if (this.onConnectionError) this.onConnectionError(this.readError);
+          break;
         }
-        if (!this.consoleEnabled || this.waiters.length) this.buffer += text;
-        this.resolveWaiters();
+        const text = decoder.decode(value, { stream: true });
+        if (this.onConsoleOutput) this.onConsoleOutput(text);
       }
     } catch (error) {
       this.readError = error;
-      this.rejectWaiters(error);
+      if (this.onConnectionError) this.onConnectionError(error);
     } finally {
-      this.reader.releaseLock();
-    }
-  }
-
-  resolveWaiters() {
-    for (let index = this.waiters.length - 1; index >= 0; index -= 1) {
-      const waiter = this.waiters[index];
-      const markerIndex = this.buffer.indexOf(waiter.marker);
-      if (markerIndex !== -1) {
-        this.buffer = this.buffer.slice(markerIndex + waiter.marker.length);
-        this.waiters.splice(index, 1);
-        clearTimeout(waiter.timer);
-        waiter.resolve();
+      if (this.reader) {
+        this.reader.releaseLock();
+        this.reader = null;
+      }
+      if (this.writer) {
+        this.writer.releaseLock();
+        this.writer = null;
       }
     }
   }
 
-  rejectWaiters(error) {
-    for (const waiter of this.waiters) {
-      clearTimeout(waiter.timer);
-      waiter.reject(error);
-    }
-    this.waiters = [];
-  }
-
-  waitFor(marker, timeout = 10000) {
-    if (this.readError) return Promise.reject(this.readError);
-    const markerIndex = this.buffer.indexOf(marker);
-    if (markerIndex !== -1) {
-      this.buffer = this.buffer.slice(markerIndex + marker.length);
-      return Promise.resolve();
-    }
-    return new Promise((resolve, reject) => {
-      const waiter = { marker, resolve, reject, timer: null };
-      waiter.timer = setTimeout(() => {
-        this.waiters = this.waiters.filter((item) => item !== waiter);
-        reject(new Error(`Timed out waiting for the Pico (${marker.trim() || "serial response"}).`));
-      }, timeout);
-      this.waiters.push(waiter);
-    });
-  }
-
   async write(text) {
+    if (this.readError) throw this.readError;
+    if (!this.writer) throw new Error("The serial connection is not open.");
     await this.writer.write(new TextEncoder().encode(text));
-  }
-
-  async enterRawRepl() {
-    if (this.inRawRepl) return;
-
-    await this.write("\x03");
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    await this.write("\x03");
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    this.buffer = "";
-    await this.write("\x01");
-    await this.waitFor("raw REPL; CTRL-B to exit");
-    await this.waitFor(">");
-    this.inRawRepl = true;
-  }
-
-  async upload(source) {
-    this.consoleEnabled = false;
-    await this.enterRawRepl();
-    this.buffer = "";
-    await this.write(`open("main.py", "w").write(${JSON.stringify(source)})\x04`);
-    await this.waitFor("OK", 15000);
-    await this.waitFor(">", 15000);
-    this.buffer = "";
-    await this.write("\x02");
-    await this.waitFor(">>>", 5000);
-    this.inRawRepl = false;
-    await this.write("\x04");
-    this.consoleEnabled = true;
   }
 
   async close() {
@@ -511,6 +532,7 @@ class PicoConnection {
 }
 
 let connection = null;
+let circuitPythonDirectory = null;
 
 function setMessage(text, isError = false) {
   appMessage.textContent = text;
@@ -523,7 +545,7 @@ clearSerialButton.addEventListener("click", () => {
 
 serialInputForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!connection || !connection.consoleEnabled || !serialInput.value.trim()) return;
+  if (!connection || !serialInput.value.trim()) return;
 
   const line = serialInput.value;
   serialInput.value = "";
@@ -533,9 +555,37 @@ serialInputForm.addEventListener("submit", async (event) => {
   } catch (error) {
     setMessage(`Could not send serial input: ${error.message}`, true);
   } finally {
-    serialSendButton.disabled = !connection || !connection.consoleEnabled;
+    serialSendButton.disabled = !connection;
     serialInput.disabled = serialSendButton.disabled;
     if (!serialInput.disabled) serialInput.focus();
+  }
+});
+
+selectDriveButton.addEventListener("click", async () => {
+  if (typeof window.showDirectoryPicker !== "function") {
+    setMessage("Folder access is unavailable here. Use standalone Chrome or Edge on localhost or HTTPS.", true);
+    return;
+  }
+
+  selectDriveButton.disabled = true;
+  uploadButton.disabled = true;
+  setMessage("Choose the CIRCUITPY drive's root folder.");
+  try {
+    circuitPythonDirectory = await window.showDirectoryPicker({
+      id: "picoprogrammer-circuitpy",
+      mode: "readwrite"
+    });
+    selectDriveButton.textContent = "CIRCUITPY selected";
+    setMessage("CIRCUITPY selected. Saving will replace its code.py file.");
+  } catch (error) {
+    if (error.name === "AbortError") {
+      setMessage("CIRCUITPY selection was canceled.");
+    } else {
+      setMessage(error.message || "Could not access the CIRCUITPY drive.", true);
+    }
+  } finally {
+    selectDriveButton.disabled = false;
+    uploadButton.disabled = !circuitPythonDirectory;
   }
 });
 
@@ -545,21 +595,34 @@ connectButton.addEventListener("click", async () => {
     return;
   }
   connectButton.disabled = true;
-  setMessage("Choose your Pico in the browser's USB device picker.");
+  setMessage("Choose the Pico's CircuitPython USB serial device.");
   let candidate = null;
   try {
     const port = await navigator.serial.requestPort();
     candidate = new PicoConnection(port);
     candidate.onConsoleOutput = appendSerialOutput;
+    candidate.onConnectionError = (error) => {
+      if (connection !== candidate) return;
+      connection = null;
+      connectionStatus.textContent = "Serial disconnected";
+      statusDot.classList.remove("connected");
+      connectButton.textContent = "Connect serial";
+      connectButton.disabled = false;
+      serialStatus.textContent = "Serial connection lost.";
+      serialSendButton.disabled = true;
+      serialInput.disabled = true;
+      setMessage(`Serial connection lost: ${error.message}`, true);
+    };
     await candidate.open();
-    await candidate.enterRawRepl();
+    if (candidate.readError) throw candidate.readError;
     connection = candidate;
-    connectionStatus.textContent = "Pico connected";
+    connectionStatus.textContent = "Serial connected";
     statusDot.classList.add("connected");
-    uploadButton.disabled = false;
-    connectButton.textContent = "Connected";
-    serialStatus.textContent = "Connected. Send a program to start monitoring.";
-    setMessage("Connected. Your blocks are ready to send.");
+    connectButton.textContent = "Serial connected";
+    serialStatus.textContent = "Monitoring Pico output at 115200 baud.";
+    serialSendButton.disabled = false;
+    serialInput.disabled = false;
+    setMessage("Serial debugger connected.");
   } catch (error) {
     if (candidate) {
       try {
@@ -569,37 +632,48 @@ connectButton.addEventListener("click", async () => {
       }
     }
     if (error.name === "NotFoundError") {
-      setMessage("No serial port was selected. In standalone Chrome or Edge, choose the Pico's USB Serial Device. Close Thonny if it is using the port.", true);
+      setMessage("No serial port was selected. Choose the Pico's USB Serial Device and close other serial monitors.", true);
     } else {
       setMessage(error.message || "Could not connect to the Pico.", true);
     }
     connection = null;
     serialStatus.textContent = "Not connected.";
+    connectionStatus.textContent = "Serial not connected";
+    statusDot.classList.remove("connected");
+    connectButton.textContent = "Connect serial";
     serialSendButton.disabled = true;
     serialInput.disabled = true;
   } finally {
-    connectButton.disabled = false;
+    connectButton.disabled = Boolean(connection);
   }
 });
 
 uploadButton.addEventListener("click", async () => {
-  if (!connection) return;
+  if (!circuitPythonDirectory) return;
   uploadButton.disabled = true;
-  serialSendButton.disabled = true;
-  serialInput.disabled = true;
-  serialStatus.textContent = "Uploading program...";
-  setMessage("Sending main.py to your Pico...");
+  let writable = null;
   try {
-    await connection.upload(generatedProgram());
-    serialStatus.textContent = "Monitoring Pico output at 115200 baud.";
-    setMessage("Program sent and restarted. Your Pico is running main.py.");
+    const codeFile = await circuitPythonDirectory.getFileHandle("code.py", { create: true });
+    writable = await codeFile.createWritable();
+    await writable.write(generatedProgram());
+    await writable.close();
+    writable = null;
+    setMessage("Saved code.py to CIRCUITPY. CircuitPython should reload the program automatically.");
   } catch (error) {
-    serialStatus.textContent = "Serial monitoring paused until the upload completes.";
-    setMessage(error.message || "Could not send the program to your Pico.", true);
+    if (writable) {
+      try {
+        await writable.abort();
+      } catch (abortError) {
+        console.error("Could not abort the incomplete code.py write.", abortError);
+      }
+    }
+    if (error.name === "NotAllowedError") {
+      circuitPythonDirectory = null;
+      selectDriveButton.textContent = "Select CIRCUITPY";
+    }
+    setMessage(error.message || "Could not save code.py to CIRCUITPY.", true);
   } finally {
-    uploadButton.disabled = false;
-    serialSendButton.disabled = !connection || !connection.consoleEnabled;
-    serialInput.disabled = serialSendButton.disabled;
+    uploadButton.disabled = !circuitPythonDirectory;
   }
 });
 
@@ -608,7 +682,7 @@ document.getElementById("copy-button").addEventListener("click", async (event) =
   try {
     await navigator.clipboard.writeText(generatedProgram());
     button.textContent = "Copied!";
-    setMessage("MicroPython code copied to the clipboard.");
+    setMessage("CircuitPython code copied to the clipboard.");
     setTimeout(() => { button.textContent = "Copy code"; }, 1600);
   } catch (error) {
     setMessage(`Could not copy the code: ${error.message}`, true);

@@ -18,11 +18,12 @@
       <div class="topbar-actions">
         <span class="device-status">
           <span id="status-dot" class="status-dot"></span>
-          <span id="connection-status">Pico not connected</span>
+          <span id="connection-status">Serial not connected</span>
         </span>
-        <button id="connect-button" class="button button-secondary" type="button">Connect Pico</button>
+        <button id="connect-button" class="button button-secondary" type="button">Connect serial</button>
+        <button id="select-drive-button" class="button button-secondary" type="button">Select CIRCUITPY</button>
         <button id="upload-button" class="button button-primary" type="button" disabled>
-          <span aria-hidden="true">↑</span> Send to Pico
+          <span aria-hidden="true">↑</span> Save code.py
         </button>
       </div>
     </header>
@@ -32,9 +33,9 @@
         <div>
           <p class="eyebrow">YOUR FIRST MICROCONTROLLER PROJECT</p>
           <h1>Make something <span>blink.</span></h1>
-          <p class="intro-copy">Snap together a few blocks, then send your program straight to your Raspberry Pi Pico.</p>
+          <p class="intro-copy">Snap together blocks, then save your CircuitPython program to your Raspberry Pi Pico.</p>
         </div>
-        <div class="step-hint"><span class="step-number">01</span> Drag blocks from Pico into the workspace</div>
+        <div class="step-hint"><span class="step-number">01</span> Choose a toolbox category and drag blocks into the workspace</div>
       </section>
 
       <section class="workbench" aria-label="Pico programming workbench">
@@ -56,15 +57,15 @@
           <div class="panel-heading code-heading">
             <div>
               <span class="panel-kicker">UNDER THE HOOD</span>
-              <h2>MicroPython</h2>
+              <h2>CircuitPython</h2>
             </div>
             <button id="copy-button" class="copy-button" type="button">Copy code</button>
           </div>
-          <p class="code-description">Your blocks become real MicroPython code.</p>
+          <p class="code-description">Your blocks become real CircuitPython code.</p>
           <pre class="code-window"><code id="python-preview"></code></pre>
           <div class="help-card">
             <span class="help-icon" aria-hidden="true">i</span>
-            <p><strong>Before you connect</strong><br>Use standalone Chrome or Edge (not the VS Code preview), and close Thonny or other serial monitors.</p>
+            <p><strong>Before you connect</strong><br>Use standalone Chrome or Edge, select the CIRCUITPY drive before saving, and close other serial monitors.</p>
           </div>
         </aside>
       </section>
@@ -123,6 +124,11 @@
         </block>
         <block type="pico_serial_write"></block>
         <block type="pico_serial_input"></block>
+      </category>
+      <category name="HID" categorystyle="hid_category">
+        <block type="pico_hid_mouse_move"></block>
+        <block type="pico_hid_mouse_click"></block>
+        <block type="pico_hid_media"></block>
       </category>
     </xml>
   </body>

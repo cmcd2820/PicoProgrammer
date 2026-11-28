@@ -71,6 +71,7 @@ button {
 }
 
 .topbar-actions {
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -501,6 +502,15 @@ h1 span {
 }
 
 @media (max-width: 860px) {
+  .topbar {
+    height: auto;
+    min-height: 76px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
   main {
     width: min(100% - 28px, 700px);
     padding-top: 36px;
