@@ -297,7 +297,11 @@ connectButton.addEventListener("click", async () => {
         console.error("Could not close the Pico serial port after a connection error.", closeError);
       }
     }
-    setMessage(error.message || "Could not connect to the Pico.", true);
+    if (error.name === "NotFoundError") {
+      setMessage("No serial port was selected. In standalone Chrome or Edge, choose the Pico's USB Serial Device. Close Thonny if it is using the port.", true);
+    } else {
+      setMessage(error.message || "Could not connect to the Pico.", true);
+    }
     connection = null;
   } finally {
     connectButton.disabled = false;
