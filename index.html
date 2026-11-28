@@ -81,7 +81,11 @@
         <div class="serial-console">
           <div class="serial-toolbar">
             <p>Program output appears here. Send a line to programs that read input.</p>
-            <button id="clear-serial-button" class="copy-button" type="button">Clear output</button>
+            <div class="serial-toolbar-actions">
+              <button id="serial-ctrl-c-button" class="copy-button" type="button" disabled title="Send Ctrl+C to the Pico">Send Ctrl+C</button>
+              <button id="serial-ctrl-d-button" class="copy-button" type="button" disabled title="Send Ctrl+D to the Pico">Send Ctrl+D</button>
+              <button id="clear-serial-button" class="copy-button" type="button">Clear output</button>
+            </div>
           </div>
           <pre id="serial-output" class="serial-output" aria-label="Pico serial output" aria-live="polite">Connect and send a program to see serial output.</pre>
           <form id="serial-input-form" class="serial-input-form">

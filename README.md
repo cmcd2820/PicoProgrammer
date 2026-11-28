@@ -8,7 +8,7 @@ A tiny block-based web app for creating beginner-friendly CircuitPython programs
 2. Serve this folder from `localhost` or a site with HTTPS. For example, with Python installed, run `python -m http.server 8000` from this folder and open <http://localhost:8000>.
 3. Open the app in standalone Chrome or Edge, click **Select CIRCUITPY**, and choose the root of the Pico's CIRCUITPY drive.
 4. Drag blocks from the toolbox into the workspace, then click **Save code.py**. The app writes the generated program to CIRCUITPY; CircuitPython reloads it automatically.
-5. To view output or send input lines, close other serial monitors, click **Connect serial**, and expand **Debugger console**.
+5. To view output or send input lines, close other serial monitors, click **Connect serial**, and expand **Debugger console**. Use **Send Ctrl+C** to send the interrupt character or **Send Ctrl+D** to send the control-D character.
 
 The app uses the File System Access API to write `code.py` and Web Serial for the debugger. Both require a supported Chromium browser and a secure context (`localhost` or HTTPS). The app loads Blockly from a CDN, so the browser also needs internet access.
 

@@ -413,7 +413,14 @@ h1 span {
 
 .serial-toolbar {
   justify-content: space-between;
+  flex-wrap: wrap;
   margin-bottom: 10px;
+}
+
+.serial-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .serial-toolbar p {

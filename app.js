@@ -14,6 +14,8 @@ const serialInputForm = document.getElementById("serial-input-form");
 const serialInput = document.getElementById("serial-input");
 const serialSendButton = document.getElementById("serial-send-button");
 const clearSerialButton = document.getElementById("clear-serial-button");
+const serialCtrlCButton = document.getElementById("serial-ctrl-c-button");
+const serialCtrlDButton = document.getElementById("serial-ctrl-d-button");
 const GPIO_PINS = Array.from({ length: 23 }, (_, pin) => pin).concat([26, 27, 28]);
 const gpioOptions = () => GPIO_PINS.map((pin) => [String(pin), String(pin)]);
 const HID_KEY_OPTIONS = [
@@ -638,6 +640,26 @@ clearSerialButton.addEventListener("click", () => {
   serialOutput.textContent = "";
 });
 
+async function sendSerialControl(buttonLabel, controlCharacter) {
+  if (!connection) return;
+  const activeConnection = connection;
+  serialCtrlCButton.disabled = true;
+  serialCtrlDButton.disabled = true;
+  try {
+    await activeConnection.write(controlCharacter);
+    if (connection === activeConnection) setMessage(`${buttonLabel} sent to the Pico.`);
+  } catch (error) {
+    setMessage(`Could not send ${buttonLabel}: ${error.message}`, true);
+  } finally {
+    const isConnected = connection === activeConnection;
+    serialCtrlCButton.disabled = !isConnected;
+    serialCtrlDButton.disabled = !isConnected;
+  }
+}
+
+serialCtrlCButton.addEventListener("click", () => sendSerialControl("Ctrl+C", "\x03"));
+serialCtrlDButton.addEventListener("click", () => sendSerialControl("Ctrl+D", "\x04"));
+
 serialInputForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!connection || !serialInput.value.trim()) return;
@@ -706,6 +728,8 @@ connectButton.addEventListener("click", async () => {
       serialStatus.textContent = "Serial connection lost.";
       serialSendButton.disabled = true;
       serialInput.disabled = true;
+      serialCtrlCButton.disabled = true;
+      serialCtrlDButton.disabled = true;
       setMessage(`Serial connection lost: ${error.message}`, true);
     };
     await candidate.open();
@@ -717,6 +741,8 @@ connectButton.addEventListener("click", async () => {
     serialStatus.textContent = "Monitoring Pico output at 115200 baud.";
     serialSendButton.disabled = false;
     serialInput.disabled = false;
+    serialCtrlCButton.disabled = false;
+    serialCtrlDButton.disabled = false;
     setMessage("Serial debugger connected.");
   } catch (error) {
     if (candidate) {
@@ -738,6 +764,8 @@ connectButton.addEventListener("click", async () => {
     connectButton.textContent = "Connect serial";
     serialSendButton.disabled = true;
     serialInput.disabled = true;
+    serialCtrlCButton.disabled = true;
+    serialCtrlDButton.disabled = true;
   } finally {
     connectButton.disabled = Boolean(connection);
   }
