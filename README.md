@@ -1,0 +1,16 @@
+# PicoProgrammer
+
+A tiny block-based web app for creating beginner-friendly MicroPython programs for a Raspberry Pi Pico.
+
+## Get started
+
+1. Install MicroPython on your Raspberry Pi Pico.
+2. Serve this folder from `localhost` or a site with HTTPS. For example, with Python installed, run `python -m http.server 8000` from this folder and open <http://localhost:8000>.
+3. Use Chrome or Edge, click **Connect Pico**, and select the Pico's USB serial port.
+4. Arrange the blocks and click **Send to Pico**. The app writes `main.py` to the Pico and restarts it.
+
+Web Serial requires a supported Chromium browser and a secure context (`localhost` or HTTPS). The app loads Blockly from a CDN, so the browser also needs internet access. This first version supports the onboard LED, delays, repeat loops, and serial print messages.
+
+## Safety and compatibility
+
+The Pico must already be running MicroPython. Sending a program replaces the Pico's existing `main.py` and soft-restarts the device; save any existing program before uploading. The uploaded program starts running immediately, and a forever loop can be stopped by reconnecting and interrupting it.
