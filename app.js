@@ -17,6 +17,7 @@ const serialSendButton = document.getElementById("serial-send-button");
 const clearSerialButton = document.getElementById("clear-serial-button");
 const serialCtrlCButton = document.getElementById("serial-ctrl-c-button");
 const serialCtrlDButton = document.getElementById("serial-ctrl-d-button");
+let manualCodeEdited = false;
 const GPIO_PINS = Array.from({ length: 23 }, (_, pin) => pin).concat([26, 27, 28]);
 const gpioOptions = () => GPIO_PINS.map((pin) => [String(pin), String(pin)]);
 const HID_KEY_OPTIONS = [
@@ -139,9 +140,9 @@ Blockly.defineBlocksWithJsonArray([
       type: "field_number",
       name: "SECONDS",
       value: 1,
-      min: 0.1,
+      min: 0.01,
       max: 60,
-      precision: 0.1
+      precision: 0.01
     }],
     previousStatement: null,
     nextStatement: null,
@@ -736,10 +737,10 @@ function importGeneratedProgram(source) {
         index++;
         continue;
       }
-      match = line.match(/^time\.sleep\(((?:\d+(?:\.\d+)?|\.\d+))\)$/);
+      match = line.match(/^time\.sleep\(((?:\d+(?:\.\d{1,2})?|\.\d{1,2}))\)$/);
       if (match) {
         const seconds = Number(match[1]);
-        if (seconds < 0.1 || seconds > 60 || Math.round(seconds * 10) !== seconds * 10) {
+        if (seconds < 0.01 || seconds > 60 || Math.abs(seconds * 100 - Math.round(seconds * 100)) > 1e-8) {
           failAtLine(index, "wait duration is out of range");
         }
         blocks.push({ type: "pico_wait", fields: { SECONDS: match[1] } });
@@ -959,8 +960,13 @@ function createImportedChain(specs) {
 }
 
 function refreshPreview() {
-  pythonPreview.textContent = generatedProgram();
+  pythonPreview.value = generatedProgram();
+  manualCodeEdited = false;
 }
+
+pythonPreview.addEventListener("input", () => {
+  manualCodeEdited = true;
+});
 
 function appendSerialOutput(text) {
   if (serialOutput.textContent === "Connect and send a program to see serial output.") {
@@ -977,7 +983,7 @@ addStarterProgram();
 workspace.getToolbox().selectItemByPosition(0);
 workspace.addChangeListener((event) => {
   if (!event.isUiEvent) {
-    refreshPreview();
+    if (!manualCodeEdited) refreshPreview();
     clearButton.disabled = workspace.getAllBlocks(false).length === 0;
   }
 });
@@ -1207,7 +1213,7 @@ uploadButton.addEventListener("click", async () => {
   try {
     const codeFile = await circuitPythonDirectory.getFileHandle("code.py", { create: true });
     writable = await codeFile.createWritable();
-    await writable.write(generatedProgram());
+    await writable.write(pythonPreview.value);
     await writable.close();
     writable = null;
     setMessage("Saved code.py to CIRCUITPY. CircuitPython should reload the program automatically.");
@@ -1230,6 +1236,11 @@ uploadButton.addEventListener("click", async () => {
   }
 });
 
+document.getElementById("generate-code-button").addEventListener("click", () => {
+  refreshPreview();
+  setMessage("Code regenerated from the blocks.");
+});
+
 readPicoButton.addEventListener("click", async () => {
   if (!circuitPythonDirectory) return;
   readPicoButton.disabled = true;
@@ -1240,10 +1251,10 @@ readPicoButton.addEventListener("click", async () => {
     const source = await (await codeFile.getFile()).text();
     const importedBlocks = importGeneratedProgram(source);
     if (
-      workspace.getAllBlocks(false).length
-      && !window.confirm("Replace the current workspace with blocks read from CIRCUITPY code.py?")
+      (workspace.getAllBlocks(false).length || manualCodeEdited)
+      && !window.confirm("Replace the current workspace and code editor with blocks read from CIRCUITPY code.py?")
     ) {
-      setMessage("Read from Pico canceled; the workspace was not changed.");
+      setMessage("Read from Pico canceled; the workspace and code editor were not changed.");
       return;
     }
 
@@ -1282,7 +1293,7 @@ readPicoButton.addEventListener("click", async () => {
 document.getElementById("copy-button").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   try {
-    await navigator.clipboard.writeText(generatedProgram());
+    await navigator.clipboard.writeText(pythonPreview.value);
     button.textContent = "Copied!";
     setMessage("CircuitPython code copied to the clipboard.");
     setTimeout(() => { button.textContent = "Copy code"; }, 1600);
